@@ -184,6 +184,15 @@ async def update_resume(lead_id: str, resume: UploadFile = File(...), db: Sessio
     )
     return LeadOut.from_orm(lead)
 
+# Internal API: Delete a lead (auth required)
+@app.delete("/leads/{lead_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(get_api_key)])
+def delete_lead(lead_id: str, db: Session = Depends(get_db)):
+    lead = db.query(Lead).filter(Lead.id == lead_id).first()
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found")
+    db.delete(lead)
+    db.commit()
+
 # Internal API: Update lead state (auth required)
 @app.put("/leads/{lead_id}/state", response_model=LeadOut, dependencies=[Depends(get_api_key)])
 def update_lead_state(lead_id: str, update: LeadStateUpdate, db: Session = Depends(get_db)):
